@@ -1,28 +1,36 @@
 import OpenAI from "openai";
 
-const client = new OpenAI();
-
-export interface AgentOptions {
+export interface AgentConfig {
   name: string;
   instructions: string;
+  model: string;
 }
 
 export class Agent {
   readonly name: string;
   readonly instructions: string;
+  readonly model: string;
 
-  constructor({ name, instructions }: AgentOptions) {
-    this.name = name;
-    this.instructions = instructions;
+  private client?: OpenAI;
+
+  constructor(config: AgentConfig) {
+    this.name = config.name;
+    this.instructions = config.instructions;
+    this.model = config.model;
   }
-}
 
-export async function run(agent: Agent, prompt: string) {
-  const response = await client.responses.create({
-    model: "gpt-4o",
-    instructions: agent.instructions,
-    input: prompt,
-  });
+  private getClient(): OpenAI {
+    this.client ??= new OpenAI();
+    return this.client;
+  }
 
-  return { finalOutput: response.output_text };
+  async run(prompt: string) {
+    const response = await this.getClient().responses.create({
+      model: this.model,
+      instructions: this.instructions,
+      input: prompt,
+    });
+
+    return { finalOutput: response.output_text };
+  }
 }
