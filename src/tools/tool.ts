@@ -1,0 +1,45 @@
+import { z } from "zod";
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+export interface Tool {
+  name: string;
+  description: string;
+  parameters: z.ZodType;
+  execute: (input: unknown) => unknown | Promise<unknown>;
+}
+
+export interface ToolConfig<TInput> {
+  name: string;
+  description: string;
+  parameters: z.ZodType<TInput>;
+  execute: (input: TInput) => unknown | Promise<unknown>;
+}
+
+export function tool<TInput>(config: ToolConfig<TInput>): Tool {
+  return {
+    name: config.name,
+    description: config.description,
+    parameters: config.parameters,
+    execute: (input) => config.execute(config.parameters.parse(input)),
+  };
+}
+
+export function toToolDefinition(tool: Tool): ToolDefinition {
+  const parameters = z.toJSONSchema(tool.parameters, {
+    target: "draft-7",
+    io: "input",
+  }) as Record<string, unknown>;
+
+  const { $schema, ...rest } = parameters;
+
+  return {
+    name: tool.name,
+    description: tool.description,
+    parameters: rest,
+  };
+}

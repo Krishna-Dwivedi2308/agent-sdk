@@ -1,19 +1,43 @@
 {
   "name": "agent-sdk",
-  "version": "1.0.0",
-  "description": "",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "version": "0.1.0",
+  "description": "A minimal provider-agnostic agent SDK with a fluent builder, tool calling, and an OpenAI/Gemini agent loop.",
+  "license": "MIT",
+  "author": "Krishna",
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist"
+  ],
+  "sideEffects": false,
+  "keywords": [
+    "agent",
+    "ai",
+    "llm",
+    "openai",
+    "gemini",
+    "google",
+    "tools",
+    "builder"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "build:watch": "tsc -p tsconfig.json --watch --preserveWatchOutput",
-    "dev": "node --watch --enable-source-maps src/index.ts",
-    "start": "node --enable-source-maps dist/index.js",
+    "dev": "node --watch --enable-source-maps examples/basic.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "clean": "rm -rf dist",
+    "prepublishOnly": "npm run clean && npm run build",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome lint .",
@@ -27,20 +51,22 @@
       "biome check --write --no-errors-on-unmatched"
     ]
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
   "dependencies": {
-    "@openai/agents": "^0.23.1",
-    "dotenv": "^18.0.10",
     "openai": "^7.71.0",
-    "typescript": "^7.0.2",
     "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "@google/genai": "^3.7.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "dotenv": "^18.0.10",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.3"
+    "lint-staged": "^17.6.3",
+    "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

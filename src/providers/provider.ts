@@ -1,0 +1,31 @@
+import type { ToolDefinition } from "../tools/tool.ts";
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: string;
+}
+
+export type AgentMessage =
+  | { type: "user"; text: string }
+  | { type: "assistant"; text: string }
+  | { type: "tool_call"; id: string; name: string; arguments: string }
+  | { type: "tool_result"; id: string; name: string; output: string };
+
+export interface GenerateParams {
+  system: string;
+  model: string;
+  messages: AgentMessage[];
+  tools: ToolDefinition[];
+}
+
+export interface GenerateResult {
+  text: string;
+  toolCalls: ToolCall[];
+}
+
+export interface Provider {
+  readonly name: string;
+  readonly defaultModel: string;
+  generate(params: GenerateParams): Promise<GenerateResult>;
+}

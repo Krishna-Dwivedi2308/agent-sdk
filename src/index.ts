@@ -1,12 +1,6 @@
-import "dotenv/config";
-import { AgentBuilder } from "./agent/agent-builder.ts";
-
-const agent = new AgentBuilder()
-  .setName("History tutor")
-  .setInstructions("Answer history questions clearly.")
-  .setModel("gpt-4o")
-  .build();
-
-const result = await agent.run("Tell me something surprising about ancient life on Earth.");
-
-console.log(result.finalOutput);
+export { Agent, type AgentConfig, type RunResult } from "./agent/agent.ts";
+export { AgentBuilder, type ProviderName } from "./agent/agent-builder.ts";
+export { GeminiProvider, type GeminiProviderOptions } from "./providers/gemini.ts";
+export { OpenAIProvider, type OpenAIProviderOptions } from "./providers/openai.ts";
+export type { AgentMessage, Provider, ToolCall } from "./providers/provider.ts";
+export { type Tool, type ToolConfig, tool } from "./tools/tool.ts";
