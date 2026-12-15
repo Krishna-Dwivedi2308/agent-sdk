@@ -6,6 +6,10 @@ export interface ToolDefinition {
   parameters: Record<string, unknown>;
 }
 
+export interface ExecutableTool extends ToolDefinition {
+  execute: (input: unknown) => unknown | Promise<unknown>;
+}
+
 export interface Tool {
   name: string;
   description: string;
@@ -29,7 +33,7 @@ export function tool<TInput>(config: ToolConfig<TInput>): Tool {
   };
 }
 
-export function toToolDefinition(tool: Tool): ToolDefinition {
+export function toExecutableTool(tool: Tool): ExecutableTool {
   const parameters = z.toJSONSchema(tool.parameters, {
     target: "draft-7",
     io: "input",
@@ -41,5 +45,6 @@ export function toToolDefinition(tool: Tool): ToolDefinition {
     name: tool.name,
     description: tool.description,
     parameters: rest,
+    execute: tool.execute,
   };
 }

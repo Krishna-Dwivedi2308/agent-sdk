@@ -1,4 +1,4 @@
-import type { ToolDefinition } from "../tools/tool.ts";
+import type { ExecutableTool } from "../tools/tool.ts";
 
 export interface ToolCall {
   id: string;
@@ -16,12 +16,13 @@ export interface GenerateParams {
   system: string;
   model: string;
   messages: AgentMessage[];
-  tools: ToolDefinition[];
+  tools: ExecutableTool[];
 }
 
 export interface GenerateResult {
   text: string;
   toolCalls: ToolCall[];
+  steps?: number;
 }
 
 export interface Provider {

@@ -21,3 +21,4 @@ const agent = new AgentBuilder()
 const result = await agent.run("Tell me something surprising about ancient life on Earth.");
 
 console.log(result.finalOutput);
+console.log(`Completed in ${result.steps} step(s).`);

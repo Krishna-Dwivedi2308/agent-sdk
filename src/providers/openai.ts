@@ -5,6 +5,7 @@ import type {
   ResponseFunctionToolCall,
   ResponseInputItem,
 } from "openai/resources/responses/responses";
+import { runAgentLoop } from "./loop.ts";
 import type { AgentMessage, GenerateParams, GenerateResult, Provider } from "./provider.ts";
 
 export interface OpenAIProviderOptions {
@@ -69,6 +70,10 @@ export class OpenAIProvider implements Provider {
   }
 
   async generate(params: GenerateParams): Promise<GenerateResult> {
+    return runAgentLoop(params, (stepParams) => this.generateStep(stepParams));
+  }
+
+  private async generateStep(params: GenerateParams): Promise<GenerateResult> {
     const response: Response = await this.getClient().responses.create({
       model: params.model,
       instructions: params.system,

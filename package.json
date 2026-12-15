@@ -1,7 +1,7 @@
 {
   "name": "agent-sdk",
   "version": "0.1.0",
-  "description": "A minimal provider-agnostic agent SDK with a fluent builder, tool calling, and an OpenAI/Gemini agent loop.",
+  "description": "A minimal provider-agnostic agent SDK with a fluent builder, tool calling, and an OpenAI/Anthropic/Gemini agent loop.",
   "license": "MIT",
   "author": "Krishna",
   "type": "module",
@@ -26,6 +26,8 @@
     "ai",
     "llm",
     "openai",
+    "anthropic",
+    "claude",
     "gemini",
     "google",
     "tools",
@@ -52,11 +54,10 @@
     ]
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@google/genai": "^3.7.0",
     "openai": "^7.71.0",
     "zod": "^4.6.7"
-  },
-  "optionalDependencies": {
-    "@google/genai": "^3.7.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

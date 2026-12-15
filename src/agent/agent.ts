@@ -1,5 +1,5 @@
-import type { AgentMessage, Provider } from "../providers/provider.ts";
-import { type Tool, toToolDefinition } from "../tools/tool.ts";
+import type { Provider } from "../providers/provider.ts";
+import { type Tool, toExecutableTool } from "../tools/tool.ts";
 
 export interface AgentConfig {
   name: string;
@@ -9,12 +9,17 @@ export interface AgentConfig {
   provider: Provider;
 }
 
-const MAX_ITERATIONS = 10;
-
 export interface RunResult {
   finalOutput: string;
   steps: number;
 }
+
+const DEFAULT_SYSTEM_PROMPT = [
+  "You are an autonomous agent running in a tool-calling loop.",
+  "Use the available tools when they help answer the request.",
+  "After each tool result, decide whether to call more tools or finish.",
+  "Only give your final answer once the request is fully resolved.",
+].join(" ");
 
 export class Agent {
   readonly name: string;
@@ -31,64 +36,18 @@ export class Agent {
     this.provider = config.provider;
   }
 
-  private findTool(name: string): Tool | undefined {
-    return this.tools.find((tool) => tool.name === name);
-  }
-
-  private async runToolCall(name: string, args: string): Promise<string> {
-    const tool = this.findTool(name);
-
-    if (!tool) {
-      return JSON.stringify({ error: `Unknown tool: ${name}` });
-    }
-
-    try {
-      const result = await tool.execute(args ? JSON.parse(args) : {});
-      return typeof result === "string" ? result : JSON.stringify(result);
-    } catch (error) {
-      return JSON.stringify({ error: (error as Error).message });
-    }
-  }
-
   async run(prompt: string): Promise<RunResult> {
-    const messages: AgentMessage[] = [{ type: "user", text: prompt }];
-    const tools = this.tools.map(toToolDefinition);
+    const system = this.instructions
+      ? `${DEFAULT_SYSTEM_PROMPT}\n\n${this.instructions}`
+      : DEFAULT_SYSTEM_PROMPT;
 
-    for (let step = 1; step <= MAX_ITERATIONS; step++) {
-      const result = await this.provider.generate({
-        system: this.instructions,
-        model: this.model,
-        messages,
-        tools,
-      });
+    const result = await this.provider.generate({
+      system,
+      model: this.model,
+      messages: [{ type: "user", text: prompt }],
+      tools: this.tools.map(toExecutableTool),
+    });
 
-      if (result.toolCalls.length === 0) {
-        return { finalOutput: result.text, steps: step };
-      }
-
-      if (result.text) {
-        messages.push({ type: "assistant", text: result.text });
-      }
-
-      for (const call of result.toolCalls) {
-        messages.push({
-          type: "tool_call",
-          id: call.id,
-          name: call.name,
-          arguments: call.arguments,
-        });
-
-        const output = await this.runToolCall(call.name, call.arguments);
-
-        messages.push({
-          type: "tool_result",
-          id: call.id,
-          name: call.name,
-          output,
-        });
-      }
-    }
-
-    throw new Error(`Agent: exceeded ${MAX_ITERATIONS} iterations without a final response`);
+    return { finalOutput: result.text, steps: result.steps ?? 1 };
   }
 }

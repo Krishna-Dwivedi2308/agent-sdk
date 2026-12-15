@@ -1,4 +1,5 @@
-import type { Content, FunctionDeclaration, GoogleGenAI } from "@google/genai";
+import { type Content, type FunctionDeclaration, GoogleGenAI } from "@google/genai";
+import { runAgentLoop } from "./loop.ts";
 import type { AgentMessage, GenerateParams, GenerateResult, Provider } from "./provider.ts";
 
 export interface GeminiProviderOptions {
@@ -20,12 +21,6 @@ export class GeminiProvider implements Provider {
     if (this.client) {
       return this.client;
     }
-
-    const { GoogleGenAI } = await import("@google/genai").catch(() => {
-      throw new Error(
-        "GeminiProvider requires the '@google/genai' package. Install it with: npm install @google/genai",
-      );
-    });
 
     this.client = this.apiKey ? new GoogleGenAI({ apiKey: this.apiKey }) : new GoogleGenAI();
     return this.client;
@@ -93,6 +88,10 @@ export class GeminiProvider implements Provider {
   }
 
   async generate(params: GenerateParams): Promise<GenerateResult> {
+    return runAgentLoop(params, (stepParams) => this.generateStep(stepParams));
+  }
+
+  private async generateStep(params: GenerateParams): Promise<GenerateResult> {
     const client = await this.getClient();
 
     const response = await client.models.generateContent({

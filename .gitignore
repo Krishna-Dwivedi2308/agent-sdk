@@ -44,3 +44,6 @@ Thumbs.db
 
 # Tooling state
 .commandcode/
+
+# Documentation frontend (separate repo/app)
+frontend/

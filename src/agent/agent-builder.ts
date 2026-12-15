@@ -1,10 +1,11 @@
+import { AnthropicProvider } from "../providers/anthropic.ts";
 import { GeminiProvider } from "../providers/gemini.ts";
 import { OpenAIProvider } from "../providers/openai.ts";
 import type { Provider } from "../providers/provider.ts";
 import type { Tool } from "../tools/tool.ts";
 import { Agent } from "./agent.ts";
 
-export type ProviderName = "openai" | "gemini";
+export type ProviderName = "openai" | "anthropic" | "gemini";
 
 export class AgentBuilder {
   private name = "";
@@ -43,14 +44,25 @@ export class AgentBuilder {
     return this;
   }
 
+  useAnthropic(options: { apiKey?: string } = {}): this {
+    this.provider = new AnthropicProvider(options);
+    return this;
+  }
+
   useGemini(options: { apiKey?: string } = {}): this {
     this.provider = new GeminiProvider(options);
     return this;
   }
 
   useDefaultProvider(): this {
-    const kind = detectProvider();
-    return kind === "gemini" ? this.useGemini() : this.useOpenAI();
+    switch (detectProvider()) {
+      case "anthropic":
+        return this.useAnthropic();
+      case "gemini":
+        return this.useGemini();
+      default:
+        return this.useOpenAI();
+    }
   }
 
   build(): Agent {
@@ -75,6 +87,9 @@ function detectProvider(): ProviderName {
   if (process.env.OPENAI_API_KEY) {
     return "openai";
   }
+  if (process.env.ANTHROPIC_API_KEY) {
+    return "anthropic";
+  }
   if (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY) {
     return "gemini";
   }
@@ -82,5 +97,12 @@ function detectProvider(): ProviderName {
 }
 
 function createDefaultProvider(): Provider {
-  return detectProvider() === "gemini" ? new GeminiProvider() : new OpenAIProvider();
+  switch (detectProvider()) {
+    case "anthropic":
+      return new AnthropicProvider();
+    case "gemini":
+      return new GeminiProvider();
+    default:
+      return new OpenAIProvider();
+  }
 }
