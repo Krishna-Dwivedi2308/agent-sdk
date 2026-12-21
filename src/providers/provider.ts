@@ -1,3 +1,4 @@
+import type { AgentInterceptor } from "../interceptors/interceptor.ts";
 import type { ExecutableTool } from "../tools/tool.ts";
 
 export interface ToolCall {
@@ -17,6 +18,7 @@ export interface GenerateParams {
   model: string;
   messages: AgentMessage[];
   tools: ExecutableTool[];
+  interceptors?: AgentInterceptor[];
 }
 
 export interface GenerateResult {

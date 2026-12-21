@@ -1,3 +1,4 @@
+import type { AgentInterceptor } from "../interceptors/interceptor.ts";
 import { AnthropicProvider } from "../providers/anthropic.ts";
 import { GeminiProvider } from "../providers/gemini.ts";
 import { OpenAIProvider } from "../providers/openai.ts";
@@ -13,6 +14,7 @@ export class AgentBuilder {
   private model?: string;
   private tools: Tool[] = [];
   private provider?: Provider;
+  private interceptors: AgentInterceptor[] = [];
 
   setName(name: string): this {
     this.name = name;
@@ -31,6 +33,11 @@ export class AgentBuilder {
 
   addTool(tool: Tool): this {
     this.tools.push(tool);
+    return this;
+  }
+
+  addInterceptor(interceptor: AgentInterceptor): this {
+    this.interceptors.push(interceptor);
     return this;
   }
 
@@ -79,6 +86,7 @@ export class AgentBuilder {
       ...(this.model ? { model: this.model } : {}),
       tools: this.tools,
       provider: this.provider ?? createDefaultProvider(),
+      interceptors: this.interceptors,
     });
   }
 }

@@ -1,9 +1,52 @@
+import type { StepEvent, ToolResultEvent } from "../interceptors/interceptor.ts";
 import type { ExecutableTool } from "../tools/tool.ts";
 import type { GenerateParams, GenerateResult, ToolCall } from "./provider.ts";
 
-const MAX_ITERATIONS = 10;
+const MAX_ITERATIONS = 20;
 
 export type GenerateStep = (params: GenerateParams) => Promise<GenerateResult>;
+
+interface PipelineStep {
+  step?: string;
+  text?: string;
+  functionName?: string;
+  input?: unknown;
+}
+
+function parsePipelineStep(text: string): PipelineStep | undefined {
+  const trimmed = text.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced?.[1]?.trim() ?? trimmed;
+
+  const tryParse = (value: string): PipelineStep | undefined => {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as PipelineStep;
+      }
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  };
+
+  const direct = tryParse(candidate);
+  if (direct) {
+    return direct;
+  }
+
+  const start = candidate.indexOf("{");
+  const end = candidate.lastIndexOf("}");
+  if (start !== -1 && end > start) {
+    return tryParse(candidate.slice(start, end + 1));
+  }
+
+  return undefined;
+}
+
+function isOutputStep(step: PipelineStep | undefined): boolean {
+  return step?.step?.toUpperCase() === "OUTPUT";
+}
 
 async function executeTool(tools: ExecutableTool[], call: ToolCall): Promise<string> {
   const tool = tools.find((candidate) => candidate.name === call.name);
@@ -20,6 +63,15 @@ async function executeTool(tools: ExecutableTool[], call: ToolCall): Promise<str
   }
 }
 
+async function notifyInterceptors(
+  interceptors: GenerateParams["interceptors"],
+  event: StepEvent,
+): Promise<void> {
+  for (const interceptor of interceptors ?? []) {
+    await interceptor.onStep?.(event);
+  }
+}
+
 export async function runAgentLoop(
   params: GenerateParams,
   step: GenerateStep,
@@ -29,13 +81,11 @@ export async function runAgentLoop(
   for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     const result = await step({ ...params, messages });
 
-    if (result.toolCalls.length === 0) {
-      return { ...result, steps: iteration };
-    }
-
     if (result.text) {
       messages.push({ type: "assistant", text: result.text });
     }
+
+    const toolResults: ToolResultEvent[] = [];
 
     for (const call of result.toolCalls) {
       messages.push({
@@ -53,8 +103,29 @@ export async function runAgentLoop(
         name: call.name,
         output,
       });
+
+      toolResults.push({ id: call.id, name: call.name, output });
+    }
+
+    const pipelineStep = parsePipelineStep(result.text);
+
+    await notifyInterceptors(params.interceptors, {
+      iteration,
+      text: result.text,
+      toolCalls: result.toolCalls,
+      toolResults,
+      ...(pipelineStep?.step ? { step: pipelineStep.step } : {}),
+      ...(typeof pipelineStep?.text === "string" ? { stepText: pipelineStep.text } : {}),
+    });
+
+    if (isOutputStep(pipelineStep)) {
+      return {
+        ...result,
+        text: typeof pipelineStep?.text === "string" ? pipelineStep.text : result.text,
+        steps: iteration,
+      };
     }
   }
 
-  throw new Error(`Provider: exceeded ${MAX_ITERATIONS} iterations without a final response`);
+  throw new Error(`Provider: exceeded ${MAX_ITERATIONS} iterations without an OUTPUT step`);
 }
