@@ -1,6 +1,6 @@
 {
   "name": "thoughtloop",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A provider-agnostic agent SDK with typed tools, streaming events, interceptors, abortable runs, and OpenAI/Anthropic/Gemini adapters.",
   "license": "MIT",
   "author": "Krishna",
