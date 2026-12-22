@@ -16,6 +16,7 @@ export type { AgentInterceptor, StepEvent, ToolResultEvent } from "./interceptor
 export { type LoggingInterceptorOptions, loggingInterceptor } from "./interceptors/logging.ts";
 export { AnthropicProvider, type AnthropicProviderOptions } from "./providers/anthropic.ts";
 export { GeminiProvider, type GeminiProviderOptions } from "./providers/gemini.ts";
+export { type GenerateStep, runAgentLoop } from "./providers/loop.ts";
 export { OpenAIProvider, type OpenAIProviderOptions } from "./providers/openai.ts";
 export type {
   AgentMessage,

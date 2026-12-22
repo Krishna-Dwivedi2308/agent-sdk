@@ -49,8 +49,37 @@ new AgentBuilder().setName("a").setInstructions("i").useAnthropic().build();
 new AgentBuilder().setName("a").setInstructions("i").useGemini().build();
 ```
 
-Use `.setModel("...")` to override a provider's default model. Implement the
-`Provider` interface and pass it with `.useProvider(...)` for a custom backend.
+Use `.setModel("...")` to override a provider's default model.
+
+## Custom providers
+
+Implement the `Provider` interface and pass it with `.useProvider(...)` for a
+custom backend. A provider translates the SDK request into a vendor call; the
+exported `runAgentLoop` handles the pipeline, tool execution, interceptor
+notifications, and abort checks:
+
+```ts
+import { runAgentLoop, type GenerateParams, type GenerateResult, type Provider } from "thoughtloop";
+
+class MyProvider implements Provider {
+  readonly name = "my-vendor";
+  readonly defaultModel = "my-model";
+
+  generate(params: GenerateParams) {
+    return runAgentLoop(params, (stepParams) => this.generateStep(stepParams));
+  }
+
+  private async generateStep(params: GenerateParams): Promise<GenerateResult> {
+    // Call the vendor with params.system, params.messages, params.tools,
+    // and params.signal, then return { text, toolCalls }.
+  }
+}
+```
+
+`runAgentLoop` waits for an `OUTPUT` pipeline step, so it fits providers that use
+the SDK's system prompt. A provider with its own native tool loop can implement
+`generate` directly instead. See `examples/custom-provider.ts` for a runnable
+version that needs no API key.
 
 ## Streaming
 

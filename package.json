@@ -1,16 +1,16 @@
 {
   "name": "thoughtloop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A provider-agnostic agent SDK with typed tools, streaming events, interceptors, abortable runs, and OpenAI/Anthropic/Gemini adapters.",
   "license": "MIT",
   "author": "Krishna",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Krishna-Dwivedi2308/agent-sdk.git"
+    "url": "git+https://github.com/Krishna-Dwivedi2308/thoughtloop.git"
   },
-  "homepage": "https://github.com/Krishna-Dwivedi2308/agent-sdk#readme",
+  "homepage": "https://github.com/Krishna-Dwivedi2308/thoughtloop#readme",
   "bugs": {
-    "url": "https://github.com/Krishna-Dwivedi2308/agent-sdk/issues"
+    "url": "https://github.com/Krishna-Dwivedi2308/thoughtloop/issues"
   },
   "type": "module",
   "engines": {
