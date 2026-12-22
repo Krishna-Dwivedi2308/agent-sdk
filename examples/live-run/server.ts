@@ -69,13 +69,14 @@ app.get("/api/agent", async (request, response) => {
   const controller = new AbortController();
   runs.set(runId, controller);
 
+  // establishing the SSE connection
   response.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
     "Access-Control-Allow-Origin": "*",
   });
-  response.flushHeaders();
+  response.flushHeaders(); //forces the headers to be sent without waiting for the first event - node may sometimes buffer the headers to be sent later wiith the first response body data
 
   let finished = false;
 

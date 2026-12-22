@@ -1,9 +1,17 @@
 {
-  "name": "agent-sdk",
+  "name": "thoughtloop",
   "version": "0.1.0",
-  "description": "A minimal provider-agnostic agent SDK with a fluent builder, tool calling, and an OpenAI/Anthropic/Gemini agent loop.",
+  "description": "A provider-agnostic agent SDK with typed tools, streaming events, interceptors, abortable runs, and OpenAI/Anthropic/Gemini adapters.",
   "license": "MIT",
   "author": "Krishna",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Krishna-Dwivedi2308/agent-sdk.git"
+  },
+  "homepage": "https://github.com/Krishna-Dwivedi2308/agent-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/Krishna-Dwivedi2308/agent-sdk/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.6"
@@ -31,7 +39,11 @@
     "gemini",
     "google",
     "tools",
-    "builder"
+    "builder",
+    "streaming",
+    "interceptors",
+    "abort",
+    "typescript"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -67,7 +79,6 @@
     "typescript": "^7.0.2"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   }
 }

@@ -1,4 +1,4 @@
-# agent-sdk live-run example
+# thoughtloop live-run example
 
 A small Express server plus a Vite React UI. Start an agent with a prompt, watch
 the loop stream in, and cancel it mid-run.
