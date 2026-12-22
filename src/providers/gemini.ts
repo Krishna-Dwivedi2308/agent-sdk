@@ -100,6 +100,7 @@ export class GeminiProvider implements Provider {
       config: {
         systemInstruction: params.system,
         tools: this.toTools(params.tools),
+        ...(params.signal ? { abortSignal: params.signal } : {}),
       },
     });
 

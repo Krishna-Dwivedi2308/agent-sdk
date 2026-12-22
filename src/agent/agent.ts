@@ -1,6 +1,8 @@
-import type { AgentInterceptor } from "../interceptors/interceptor.ts";
+import type { AgentInterceptor, StepEvent } from "../interceptors/interceptor.ts";
 import type { Provider } from "../providers/provider.ts";
 import { type Tool, toExecutableTool } from "../tools/tool.ts";
+import { abortMessage, isAbortError, throwIfAborted } from "./abort.ts";
+import { AsyncEventQueue } from "./event-queue.ts";
 
 export interface AgentConfig {
   name: string;
@@ -15,6 +17,44 @@ export interface RunResult {
   finalOutput: string;
   steps: number;
 }
+
+export interface RunOptions {
+  signal?: AbortSignal;
+  runId?: string;
+}
+
+export interface AgentEventBase {
+  runId: string;
+  seq: number;
+  timestamp: number;
+}
+
+export interface StepAgentEvent extends AgentEventBase {
+  type: "step";
+  event: StepEvent;
+}
+
+export interface DoneAgentEvent extends AgentEventBase {
+  type: "done";
+  result: RunResult;
+}
+
+export interface ErrorAgentEvent extends AgentEventBase {
+  type: "error";
+  message: string;
+}
+
+export interface AbortedAgentEvent extends AgentEventBase {
+  type: "aborted";
+  reason: string;
+}
+
+export type AgentEvent = StepAgentEvent | DoneAgentEvent | ErrorAgentEvent | AbortedAgentEvent;
+
+function createRunId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export const DEFAULT_SYSTEM_PROMPT = `
     You are an expert AI assistant.
 
@@ -85,18 +125,86 @@ export class Agent {
     this.interceptors = config.interceptors ?? [];
   }
 
-  async run(prompt: string): Promise<RunResult> {
+  run(prompt: string, options: RunOptions = {}): Promise<RunResult> {
+    return this.execute(prompt, this.interceptors, options.signal);
+  }
+
+  /**
+   * Runs the agent and yields step, done, error, and aborted events as they happen.
+   * Events are plain JSON, so they can be forwarded to a frontend over SSE
+   * (`data: ${JSON.stringify(event)}\n\n`) or a WebSocket.
+   */
+  async *stream(prompt: string, options: RunOptions = {}): AsyncGenerator<AgentEvent> {
+    const { signal } = options;
+    const runId = options.runId ?? createRunId();
+    const queue = new AsyncEventQueue<AgentEvent>();
+    let seq = 0;
+
+    const base = (): AgentEventBase => ({
+      runId,
+      seq: seq++,
+      timestamp: Date.now(),
+    });
+
+    void this.execute(
+      prompt,
+      [
+        ...this.interceptors,
+        {
+          onStep: (event) => {
+            queue.push({ type: "step", ...base(), event });
+          },
+        },
+      ],
+      signal,
+    )
+      .then((result) => {
+        queue.push({ type: "done", ...base(), result });
+      })
+      .catch((error: unknown) => {
+        if (isAbortError(error) || signal?.aborted) {
+          queue.push({ type: "aborted", ...base(), reason: abortMessage(error) });
+          return;
+        }
+        queue.push({ type: "error", ...base(), message: (error as Error).message });
+      })
+      .finally(() => {
+        queue.close();
+      });
+
+    for await (const event of queue) {
+      yield event;
+    }
+  }
+
+  private async execute(
+    prompt: string,
+    interceptors: AgentInterceptor[],
+    signal?: AbortSignal,
+  ): Promise<RunResult> {
+    throwIfAborted(signal);
+
     const system = this.instructions
       ? `${DEFAULT_SYSTEM_PROMPT}\n\n${this.instructions}`
       : DEFAULT_SYSTEM_PROMPT;
 
-    const result = await this.provider.generate({
-      system,
-      model: this.model,
-      messages: [{ type: "user", text: prompt }],
-      tools: this.tools.map(toExecutableTool),
-      interceptors: this.interceptors,
-    });
+    const result = await this.provider
+      .generate({
+        system,
+        model: this.model,
+        messages: [{ type: "user", text: prompt }],
+        tools: this.tools.map(toExecutableTool),
+        interceptors,
+        ...(signal ? { signal } : {}),
+      })
+      .catch((error: unknown) => {
+        if (signal?.aborted) {
+          throwIfAborted(signal);
+        }
+        throw error;
+      });
+
+    throwIfAborted(signal);
 
     return { finalOutput: result.text, steps: result.steps ?? 1 };
   }

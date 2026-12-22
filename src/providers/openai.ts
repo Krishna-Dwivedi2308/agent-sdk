@@ -74,12 +74,15 @@ export class OpenAIProvider implements Provider {
   }
 
   private async generateStep(params: GenerateParams): Promise<GenerateResult> {
-    const response: Response = await this.getClient().responses.create({
-      model: params.model,
-      instructions: params.system,
-      input: this.toInput(params.messages),
-      tools: this.toTools(params.tools),
-    });
+    const response: Response = await this.getClient().responses.create(
+      {
+        model: params.model,
+        instructions: params.system,
+        input: this.toInput(params.messages),
+        tools: this.toTools(params.tools),
+      },
+      params.signal ? { signal: params.signal } : undefined,
+    );
 
     const toolCalls = response.output
       .filter((item): item is ResponseFunctionToolCall => item.type === "function_call")

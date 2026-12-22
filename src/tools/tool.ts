@@ -6,22 +6,26 @@ export interface ToolDefinition {
   parameters: Record<string, unknown>;
 }
 
+export interface ToolContext {
+  signal?: AbortSignal | undefined;
+}
+
 export interface ExecutableTool extends ToolDefinition {
-  execute: (input: unknown) => unknown | Promise<unknown>;
+  execute: (input: unknown, context?: ToolContext) => unknown | Promise<unknown>;
 }
 
 export interface Tool {
   name: string;
   description: string;
   parameters: z.ZodType;
-  execute: (input: unknown) => unknown | Promise<unknown>;
+  execute: (input: unknown, context?: ToolContext) => unknown | Promise<unknown>;
 }
 
 export interface ToolConfig<TInput> {
   name: string;
   description: string;
   parameters: z.ZodType<TInput>;
-  execute: (input: TInput) => unknown | Promise<unknown>;
+  execute: (input: TInput, context?: ToolContext) => unknown | Promise<unknown>;
 }
 
 export function tool<TInput>(config: ToolConfig<TInput>): Tool {
@@ -29,7 +33,7 @@ export function tool<TInput>(config: ToolConfig<TInput>): Tool {
     name: config.name,
     description: config.description,
     parameters: config.parameters,
-    execute: (input) => config.execute(config.parameters.parse(input)),
+    execute: (input, context) => config.execute(config.parameters.parse(input), context),
   };
 }
 

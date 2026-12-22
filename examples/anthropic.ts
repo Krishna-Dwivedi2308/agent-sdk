@@ -1,3 +1,7 @@
+// Explicit Anthropic provider.
+//
+// Run: node examples/anthropic.ts
+// Needs: ANTHROPIC_API_KEY in .env.
 import "dotenv/config";
 import { z } from "zod";
 import { AgentBuilder, tool } from "../src/index.ts";
@@ -15,7 +19,11 @@ const agent = new AgentBuilder()
   .setName("History tutor")
   .setInstructions("Answer history questions clearly. Use history_fun_fact when it helps.")
   .addTool(historyFunFact)
-  .useAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+  // useAnthropic() reads ANTHROPIC_API_KEY from the environment. Pass
+  // { apiKey: "sk-ant-..." } to set the key in code instead.
+  // AnthropicProvider defaults to claude-sonnet-5-5; add .setModel(...) before
+  // build() to choose another Claude model.
+  .useAnthropic()
   .build();
 
 const result = await agent.run("Tell me something surprising about ancient life on Earth.");

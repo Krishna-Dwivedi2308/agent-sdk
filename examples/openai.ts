@@ -1,3 +1,7 @@
+// Explicit OpenAI provider.
+//
+// Run: node examples/openai.ts
+// Needs: OPENAI_API_KEY in .env.
 import "dotenv/config";
 import { z } from "zod";
 import { AgentBuilder, tool } from "../src/index.ts";
@@ -15,7 +19,11 @@ const agent = new AgentBuilder()
   .setName("History tutor")
   .setInstructions("Answer history questions clearly. Use history_fun_fact when it helps.")
   .addTool(historyFunFact)
-  .useOpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  // useOpenAI() reads OPENAI_API_KEY from the environment. Pass
+  // { apiKey: "sk-..." } to set the key in code instead.
+  // OpenAIProvider defaults to gpt-4o; add .setModel("gpt-4o-mini") before
+  // build() to use a different model.
+  .useOpenAI()
   .build();
 
 const result = await agent.run("Tell me something surprising about ancient life on Earth.");

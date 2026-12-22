@@ -19,6 +19,7 @@ export interface GenerateParams {
   messages: AgentMessage[];
   tools: ExecutableTool[];
   interceptors?: AgentInterceptor[];
+  signal?: AbortSignal;
 }
 
 export interface GenerateResult {

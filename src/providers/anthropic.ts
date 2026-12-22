@@ -101,13 +101,16 @@ export class AnthropicProvider implements Provider {
   }
 
   private async generateStep(params: GenerateParams): Promise<GenerateResult> {
-    const response = await this.getClient().messages.create({
-      model: params.model,
-      max_tokens: 4096,
-      system: params.system,
-      messages: this.toMessages(params.messages),
-      tools: this.toTools(params.tools),
-    });
+    const response = await this.getClient().messages.create(
+      {
+        model: params.model,
+        max_tokens: 4096,
+        system: params.system,
+        messages: this.toMessages(params.messages),
+        tools: this.toTools(params.tools),
+      },
+      params.signal ? { signal: params.signal } : undefined,
+    );
 
     const text = response.content
       .filter((block) => block.type === "text")

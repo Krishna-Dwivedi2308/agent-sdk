@@ -1,3 +1,7 @@
+// Explicit Gemini provider with a model override.
+//
+// Run: node examples/gemini.ts
+// Needs: GEMINI_API_KEY (or GOOGLE_API_KEY) in .env.
 import "dotenv/config";
 import { z } from "zod";
 import { AgentBuilder, tool } from "../src/index.ts";
@@ -15,7 +19,12 @@ const agent = new AgentBuilder()
   .setName("History tutor")
   .setInstructions("Answer history questions clearly. Use history_fun_fact when it helps.")
   .addTool(historyFunFact)
-  .useGemini({ apiKey: process.env.GEMINI_API_KEY })
+  // useGemini() reads GEMINI_API_KEY or GOOGLE_API_KEY from the environment.
+  // Pass { apiKey: "..." } to set the key in code instead.
+  // GeminiProvider defaults to gemini-2.5-flash. Model availability depends on
+  // the API project, so this example pins a current model explicitly.
+  .setModel("gemini-3.5-flash")
+  .useGemini()
   .build();
 
 const result = await agent.run("Tell me something surprising about ancient life on Earth.");
